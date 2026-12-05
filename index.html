@@ -8,28 +8,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Aussie Weather</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23000000'/%3E%3Ccircle cx='26.5' cy='9.5' r='4.5' fill='%23f97316'/%3E%3Cpath d='M23 5.5L26 11l3 5-1 5-3 4-4-1-1-2-2 1.5-5-.5-5 2-2-1V20l-1-5 4-4 4-3 2-2 3 1 1 3h2Z' fill='%23111113' stroke='%23fafafa' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M24.2 27.5h3.4L26.2 30.5l-1.6-.5Z' fill='%23111113' stroke='%23fafafa' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Aussie%20Weather%22%2C%22short_name%22%3A%22AU%20Weather%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23000000'/%3E%3Ccircle cx='25' cy='11' r='5' fill='%23ff9f0a'/%3E%3Cpath d='M11 25h13a5 5 0 0 0 .5-9.9 6.5 6.5 0 0 0-12.6-1.5A5.2 5.2 0 0 0 11 25Z' fill='%23ffffff' fill-opacity='0.92'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Aussie%20Weather%22%2C%22short_name%22%3A%22Weather%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #000000;
-      --surface: #0e0e11;
-      --surface-2: #16161b;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hi: rgba(255, 255, 255, 0.14);
-      --text: #fafafa;
-      --sub: #a1a1aa;
-      --dim: #71717a;
-      --accent: #f97316;
-      --accent-soft: rgba(249, 115, 22, 0.14);
-      --cool: #38bdf8;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --material: #141416;
+      --material-hi: #1e1e22;
+      --sep: rgba(255, 255, 255, 0.08);
+      --text: #ffffff;
+      --sub: rgba(235, 235, 245, 0.62);
+      --dim: rgba(235, 235, 245, 0.36);
+      --amber: #ff9f0a;
+      --sky: #32ade6;
+      --mint: #30d158;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Roboto", sans-serif;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -42,1153 +37,427 @@
     }
     .app {
       display: flex; flex-direction: column;
-      height: 100%; max-width: 560px; margin: 0 auto;
+      height: 100%; max-width: 540px; margin: 0 auto;
       background: var(--bg);
-    }
-    svg.ico {
-      display: inline-block; vertical-align: middle; flex-shrink: 0;
-      fill: none; stroke: currentColor; stroke-width: 1.75;
-      stroke-linecap: round; stroke-linejoin: round;
+      position: relative;
     }
 
-    /* Single-Row Sleek Top Header */
-    .top-bar {
-      display: flex; align-items: center; gap: 8px;
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px 14px;
-      background: rgba(0, 0, 0, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
+    /* Atmospheric Sky Backdrop */
+    .sky-wash {
+      position: absolute; top: 0; left: 0; right: 0; height: 390px;
+      background: radial-gradient(ellipse 110% 75% at 50% -10%, var(--sky-tint, rgba(255, 159, 10, 0.22)) 0%, rgba(0, 0, 0, 0) 75%);
+      pointer-events: none; z-index: 0;
+      transition: background 0.6s ease;
+    }
+
+    /* Minimal Native Header */
+    .nav-header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 4px 16px;
       flex-shrink: 0;
-      z-index: 20;
     }
-    .brand-mark {
-      width: 32px; height: 32px; border-radius: 9px;
-      background: var(--surface); border: 1px solid var(--border);
-      display: grid; place-items: center; flex-shrink: 0;
-    }
-    .loc-pill {
-      flex: 1; min-width: 0;
-      display: flex; align-items: center; gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 12px;
-      color: var(--text);
-      font-family: var(--sans); font-size: 14.5px; font-weight: 600;
-      cursor: pointer; text-align: left;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .loc-pill:active { background: var(--surface-2); border-color: var(--border-hi); }
-    .loc-pill svg { color: var(--accent); flex-shrink: 0; }
-    .loc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .loc-chev { color: var(--dim); font-size: 12px; }
-    .icon-btn {
+    .nav-action {
       width: 34px; height: 34px; border-radius: 50%;
-      background: var(--surface); border: 1px solid var(--border);
-      color: var(--sub); display: grid; place-items: center;
+      background: rgba(255, 255, 255, 0.07); border: none;
+      color: var(--text); display: grid; place-items: center;
       cursor: pointer; flex-shrink: 0;
     }
-    .icon-btn:active { color: var(--text); background: var(--surface-2); }
+    .nav-action:active { background: rgba(255, 255, 255, 0.14); }
+    .nav-center {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; align-items: center;
+      cursor: pointer; padding: 2px 8px;
+    }
+    .nav-loc {
+      font-size: 17px; font-weight: 600; letter-spacing: -0.3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100%; display: flex; align-items: center; gap: 5px;
+    }
+    .nav-sub {
+      font-size: 12px; color: var(--sub); margin-top: 1px;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .spinning svg { animation: spin 0.75s linear infinite; color: var(--accent); }
+    .spinning svg { animation: spin 0.75s linear infinite; }
 
-    /* Content Containers */
-    .content { flex: 1; overflow-y: auto; display: none; padding: 12px 14px 28px 14px; }
-    .content.active { display: block; }
-    .content.map-tab { padding: 0; overflow: hidden; display: none; flex-direction: column; }
-    .content.map-tab.active { display: flex; }
-
-    /* Warnings */
-    .warning-banner {
-      display: flex; gap: 10px; align-items: flex-start;
-      background: rgba(249, 115, 22, 0.1);
-      border: 1px solid rgba(249, 115, 22, 0.32);
-      border-radius: 14px;
-      padding: 12px 14px; margin-bottom: 12px;
-      font-size: 13.5px; line-height: 1.45;
-    }
-    .warning-banner svg { color: var(--accent); margin-top: 2px; }
-    .warning-banner strong { color: var(--accent); display: block; font-size: 13.5px; font-weight: 600; }
-    .warning-banner span { color: var(--text); opacity: 0.9; }
-
-    /* Atmospheric Hero Card */
-    .hero-card {
-      position: relative; overflow: hidden;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px 18px 16px 18px;
-      margin-bottom: 12px;
-      --glow: rgba(249, 115, 22, 0.18);
-    }
-    .hero-card::before {
-      content: ""; position: absolute;
-      top: -65px; right: -45px; width: 220px; height: 220px;
-      background: radial-gradient(circle, var(--glow) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .hero-top {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 14px;
+    /* Scrollable Views */
+    .view {
       position: relative; z-index: 1;
+      flex: 1; overflow-y: auto; display: none;
+      padding: 0 16px 32px 16px;
     }
-    .source-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-family: var(--mono); font-size: 11px; font-weight: 600;
-      color: var(--sub); background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 4px 9px; letter-spacing: 0.4px;
+    .view.active { display: block; }
+    .view.map-view {
+      padding: 0; overflow: hidden; display: none; flex-direction: column;
     }
-    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
-    .sync-stamp { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+    .view.map-view.active { display: flex; }
 
-    .hero-center {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; position: relative; z-index: 1;
+    /* Borderless Hero */
+    .hero {
+      text-align: center;
+      padding: 18px 8px 26px 8px;
     }
     .hero-temp {
-      font-size: 72px; font-weight: 300; line-height: 0.92;
-      letter-spacing: -3.5px; color: var(--text);
+      font-size: 92px; font-weight: 200; line-height: 0.96;
+      letter-spacing: -4.5px; color: var(--text);
+      margin-left: 14px;
     }
-    .hero-right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-    .hero-cond-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .hero-cond { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
-    .hero-feels { font-size: 13.5px; color: var(--sub); }
-    .hero-feels strong { color: var(--text); font-family: var(--mono); font-weight: 600; }
-
-    .hero-footer {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-top: 16px; padding-top: 12px;
-      border-top: 1px solid var(--border);
-      position: relative; z-index: 1;
+    .hero-cond {
+      font-size: 19px; font-weight: 500; color: var(--text);
+      margin-top: 8px; letter-spacing: -0.2px;
     }
-    .hilo-pills { display: flex; align-items: center; gap: 14px; }
-    .hilo-item { display: flex; align-items: baseline; gap: 5px; font-size: 13.5px; color: var(--sub); }
-    .hilo-item strong { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); }
-    .hilo-item.lo strong { color: var(--sub); }
-    .hero-summary { font-size: 12.5px; color: var(--dim); font-family: var(--mono); }
-
-    /* Visual Telemetry Cards (2x2) */
-    .tele-grid {
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 10px; margin-bottom: 14px;
-    }
-    .tele-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      display: flex; flex-direction: column; justify-content: space-between;
-      min-height: 112px;
-    }
-    .tele-head {
-      display: flex; align-items: center; justify-content: space-between;
-      color: var(--sub); font-size: 12.5px; font-weight: 500;
-      margin-bottom: 8px;
-    }
-    .tele-head-left { display: flex; align-items: center; gap: 6px; }
-    .tele-head svg { color: var(--dim); }
-    .tele-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .tele-val { font-family: var(--mono); font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
-    .tele-sub { font-size: 12.5px; color: var(--sub); margin-top: 6px; }
-
-    /* Micro Visual Gauges inside Telemetry Cards */
-    .mini-bar {
-      width: 100%; height: 4px; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.08);
-      margin-top: 8px; overflow: hidden;
-    }
-    .mini-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s ease; }
-    .uv-mini-track {
-      width: 100%; height: 4px; border-radius: 99px; margin-top: 8px; position: relative;
-      background: linear-gradient(90deg, #22c55e 0%, #eab308 32%, #f97316 58%, #ef4444 82%, #a855f7 100%);
-    }
-    .uv-mini-pip {
-      position: absolute; top: -3px; width: 10px; height: 10px;
-      border-radius: 50%; background: #ffffff; border: 2px solid #000000;
-      transform: translateX(-50%); transition: left 0.3s ease;
-    }
-    .compass-ring {
-      width: 30px; height: 30px; border-radius: 50%;
-      border: 1px solid var(--border-hi);
-      display: grid; place-items: center; position: relative; flex-shrink: 0;
-    }
-    .compass-arrow {
-      width: 14px; height: 14px; color: var(--accent);
-      transition: transform 0.35s ease;
+    .hero-meta {
+      font-size: 15px; font-weight: 500; color: var(--sub);
+      margin-top: 4px;
     }
 
-    /* Section Cards */
-    .section-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+    /* Warning Pill */
+    .warn-pill {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(255, 69, 58, 0.14);
+      border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
+      font-size: 13.5px; line-height: 1.4;
+    }
+    .warn-pill strong { color: #ff453a; display: block; font-size: 13.5px; }
+    .warn-pill span { color: var(--text); opacity: 0.9; }
+
+    /* Borderless Material Blocks */
+    .block {
+      background: var(--material);
       border-radius: 18px;
-      padding: 14px 0;
-      margin-bottom: 14px;
-    }
-    .sec-head {
-      padding: 0 16px 10px 16px;
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 13px; font-weight: 600; color: var(--sub);
-    }
-    .sec-hint { font-family: var(--mono); font-size: 11px; color: var(--dim); font-weight: 500; }
-
-    /* Hourly Strip */
-    .hourly-scroll {
-      display: flex; gap: 6px; overflow-x: auto;
-      padding: 2px 14px 4px 14px;
-      scrollbar-width: none;
-    }
-    .hourly-scroll::-webkit-scrollbar { display: none; }
-    .hour-pill {
-      flex: 0 0 60px;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 10px 4px; border-radius: 14px;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid transparent;
-    }
-    .hour-pill.now {
-      background: var(--accent-soft);
-      border-color: rgba(249, 115, 22, 0.35);
-    }
-    .hour-pill .t { font-family: var(--mono); font-size: 11.5px; color: var(--sub); }
-    .hour-pill.now .t { color: var(--accent); font-weight: 700; }
-    .hour-pill .tmp { font-family: var(--mono); font-size: 15.5px; font-weight: 600; }
-    .hour-pill .rn { font-family: var(--mono); font-size: 11px; color: var(--cool); min-height: 14px; }
-    .hour-pill .rn.dry { color: var(--dim); opacity: 0.45; }
-
-    /* 7-Day Outlook */
-    .day-row {
-      display: grid; grid-template-columns: 58px 26px 42px 1fr 42px;
-      align-items: center; gap: 8px;
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-      cursor: pointer; font-size: 15px;
-    }
-    .day-row:first-child { border-top: none; padding-top: 4px; }
-    .day-row:last-child { padding-bottom: 4px; }
-    .day-row:active { background: rgba(255, 255, 255, 0.03); }
-    .day-name { font-weight: 500; color: var(--text); }
-    .day-lo { font-family: var(--mono); font-size: 14.5px; color: var(--dim); text-align: right; }
-    .day-hi { font-family: var(--mono); font-size: 15px; font-weight: 600; text-align: right; }
-    .range-track {
-      height: 5px; background: rgba(255, 255, 255, 0.07);
-      border-radius: 99px; position: relative; overflow: hidden;
-    }
-    .range-fill {
-      position: absolute; top: 0; bottom: 0; border-radius: 99px;
-      background: linear-gradient(90deg, #38bdf8 0%, #f97316 100%);
-    }
-    .day-ext {
-      display: none; grid-column: 1 / -1;
-      font-size: 13.5px; color: var(--sub);
-      padding-top: 8px; line-height: 1.5;
-    }
-    .day-ext-meta { font-family: var(--mono); font-size: 11.5px; color: var(--accent); margin-bottom: 3px; }
-    .day-row.open .day-ext { display: block; }
-
-    /* Maps (Radar, Stations, Lightning) */
-    .map-stage { position: relative; flex: 1; width: 100%; background: #000000; }
-    #radarFrame, #stationsMap, #lightningFrame { width: 100%; height: 100%; background: #000000; border: 0; display: block; }
-    .crosshair {
-      position: absolute; top: 50%; left: 50%; width: 24px; height: 24px;
-      transform: translate(-50%, -50%); pointer-events: none; z-index: 450;
-      color: rgba(250, 250, 250, 0.5);
-    }
-    .stn-bar {
-      background: #000000; border-top: 1px solid var(--border);
-      padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
-    }
-    .stn-actions { display: flex; gap: 8px; }
-    .stn-mini-btn {
-      flex: 1; background: var(--surface); color: var(--sub);
-      border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 6px; font-family: var(--mono); font-size: 11.5px;
-      font-weight: 600; text-transform: uppercase; cursor: pointer;
-      text-align: center; text-decoration: none;
-    }
-    .stn-mini-btn:active { background: var(--surface-2); color: var(--text); }
-    .stn-mini-btn.primary { background: var(--accent-soft); border-color: rgba(249, 115, 22, 0.45); color: var(--accent); }
-    .stn-panel {
-      background: var(--surface); border-top: 1px solid var(--border);
-      padding: 14px 16px; display: none; flex-shrink: 0;
-    }
-    .stn-panel.open { display: block; }
-    .stn-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
-    .stn-title { font-size: 16px; font-weight: 600; }
-    .stn-meta { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 3px; }
-    .stn-stats {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-      padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
       margin-bottom: 12px;
     }
-    .stn-k { font-family: var(--mono); font-size: 10.5px; color: var(--dim); text-transform: uppercase; }
-    .stn-v { font-family: var(--mono); font-size: 15.5px; font-weight: 600; margin-top: 4px; }
-
-    /* UV & Tides Cards */
-    .uv-hero-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; padding: 18px; margin-bottom: 14px;
+    .block-flush {
+      background: var(--material);
+      border-radius: 18px;
+      padding: 14px 0 6px 0;
+      margin-bottom: 12px;
     }
-    .uv-top { display: flex; align-items: baseline; gap: 14px; margin-top: 6px; }
-    .uv-num { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -3px; }
-    .uv-tag {
-      font-family: var(--mono); font-size: 13px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.6px;
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.05);
-    }
-    .uv-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .uv-scale {
-      position: relative; height: 6px; border-radius: 99px; margin: 16px 0 12px 0;
-      background: linear-gradient(90deg, #22c55e 0%, #eab308 30%, #f97316 55%, #ef4444 80%, #a855f7 100%);
-    }
-    .uv-needle {
-      position: absolute; top: -4px; width: 4px; height: 14px;
-      background: #fafafa; border-radius: 2px; transform: translateX(-50%);
-    }
-    .uv-bars { display: flex; align-items: flex-end; gap: 5px; height: 115px; padding: 8px 16px 6px 16px; }
-    .uv-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-    .uv-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 3px; }
-    .uv-bar-lbl { font-family: var(--mono); font-size: 10px; color: var(--sub); margin-top: 5px; }
-
-    .rule-row {
+    .block-title {
+      font-size: 12.5px; font-weight: 600; color: var(--sub);
+      letter-spacing: -0.1px; margin-bottom: 10px;
       display: flex; justify-content: space-between; align-items: center;
-      padding: 13px 16px; border-top: 1px solid var(--border); font-size: 14.5px;
     }
-    .rule-row:first-child { border-top: none; padding-top: 4px; }
-    .rule-row:last-child { padding-bottom: 4px; }
-    .rule-row span:first-child { color: var(--sub); }
-    .rule-row strong { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+    .block-flush .block-title { padding: 0 16px; }
 
-    .spot-strip {
-      display: flex; gap: 6px; overflow-x: auto;
-      padding: 0 0 12px 0; scrollbar-width: none;
+    /* Hourly Scroller */
+    .hourly-row {
+      display: flex; gap: 4px; overflow-x: auto;
+      padding: 0 12px 8px 12px; scrollbar-width: none;
     }
-    .spot-strip::-webkit-scrollbar { display: none; }
-    .spot-tab {
-      flex: 0 0 auto; background: var(--surface); color: var(--sub);
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 7px 13px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    .hourly-row::-webkit-scrollbar { display: none; }
+    .h-item {
+      flex: 0 0 58px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 8px 4px; border-radius: 14px;
     }
-    .spot-tab.active { background: var(--accent); color: #000000; border-color: var(--accent); font-weight: 700; }
-    .tide-chart-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
-    }
-    .tide-svg { width: 100%; height: 155px; display: block; margin-top: 8px; }
-    .tide-type { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.5px; display: inline-block; width: 50px; }
-    .tide-type.high { color: var(--accent); }
-    .tide-type.low { color: var(--cool); }
+    .h-item.now { background: rgba(255, 255, 255, 0.08); }
+    .h-time { font-size: 13px; font-weight: 500; color: var(--sub); }
+    .h-item.now .h-time { color: var(--text); font-weight: 600; }
+    .h-rain { font-size: 11.5px; font-weight: 600; color: var(--sky); min-height: 14px; }
+    .h-temp { font-size: 16px; font-weight: 600; color: var(--text); }
 
-    /* Bottom Pill Navigation */
-    .nav {
-      display: grid; grid-template-columns: repeat(6, 1fr);
+    /* 7-Day Forecast Rows */
+    .d-row {
+      display: grid; grid-template-columns: 62px 28px 36px 1fr 36px;
+      align-items: center; gap: 10px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--sep);
+      cursor: pointer; font-size: 16px;
+    }
+    .d-row:first-child { border-top: none; padding-top: 2px; }
+    .d-row:active { background: rgba(255, 255, 255, 0.04); }
+    .d-name { font-weight: 500; }
+    .d-lo { font-size: 15.5px; color: var(--dim); text-align: right; font-weight: 500; }
+    .d-hi { font-size: 15.5px; color: var(--text); text-align: right; font-weight: 600; }
+    .d-bar-bg {
+      height: 5px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      position: relative; overflow: hidden;
+    }
+    .d-bar-fill {
+      position: absolute; top: 0; bottom: 0; border-radius: 99px;
+      background: linear-gradient(90deg, #5ac8fa 0%, #ff9f0a 100%);
+    }
+    .d-detail {
+      display: none; grid-column: 1 / -1;
+      font-size: 13.5px; color: var(--sub);
+      padding-top: 6px; line-height: 1.45;
+    }
+    .d-row.open .d-detail { display: block; }
+
+    /* Borderless 2x2 Condition Tiles */
+    .tiles {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 12px;
+    }
+    .tile {
+      background: var(--material);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 118px;
+    }
+    .tile-lbl { font-size: 12.5px; font-weight: 600; color: var(--sub); }
+    .tile-val { font-size: 26px; font-weight: 400; letter-spacing: -0.6px; margin: 6px 0 4px 0; }
+    .tile-foot { font-size: 13px; color: var(--sub); }
+
+    /* Unified Map Tab with Segmented Control */
+    .map-top-switch {
+      position: absolute; top: 12px; left: 16px; right: 16px; z-index: 500;
+      display: flex; background: rgba(20, 20, 22, 0.86);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 12px; padding: 3px;
+    }
+    .seg-btn {
+      flex: 1; background: none; border: none; color: var(--sub);
+      font-family: var(--sans); font-size: 13px; font-weight: 600;
+      padding: 7px 4px; border-radius: 9px; cursor: pointer;
+    }
+    .seg-btn.active { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+    .map-layer { display: none; flex: 1; width: 100%; height: 100%; position: relative; }
+    .map-layer.active { display: flex; flex-direction: column; }
+    #radarFrame, #stationsMap, #lightningFrame { width: 100%; height: 100%; border: 0; background: #000000; flex: 1; }
+    .floating-pills {
+      position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 500;
+      display: flex; gap: 8px;
+    }
+    .float-btn {
+      flex: 1; background: rgba(20, 20, 22, 0.88);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: var(--text); border: none; border-radius: 12px;
+      padding: 10px 8px; font-family: var(--sans); font-size: 13px; font-weight: 600;
+      text-align: center; text-decoration: none; cursor: pointer;
+    }
+    .float-btn:active { background: rgba(44, 44, 48, 0.95); }
+    .stn-sheet {
+      position: absolute; bottom: 64px; left: 16px; right: 16px; z-index: 510;
+      background: rgba(24, 24, 28, 0.94);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-radius: 18px; padding: 14px 16px; display: none;
+    }
+    .stn-sheet.open { display: block; }
+    .stn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+    .stn-k { font-size: 11px; color: var(--sub); }
+    .stn-v { font-size: 16px; font-weight: 600; margin-top: 2px; }
+
+    /* UV & Tides */
+    .uv-big { font-size: 68px; font-weight: 200; line-height: 1; letter-spacing: -3px; }
+    .uv-track {
+      position: relative; height: 6px; border-radius: 99px; margin: 14px 0;
+      background: linear-gradient(90deg, #30d158 0%, #ffd60a 32%, #ff9f0a 58%, #ff453a 82%, #bf5af2 100%);
+    }
+    .uv-dot {
+      position: absolute; top: -4px; width: 14px; height: 14px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+      transform: translateX(-50%);
+    }
+    .uv-bars { display: flex; align-items: flex-end; gap: 6px; height: 110px; padding-top: 8px; }
+    .uv-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .uv-bar { width: 100%; border-radius: 4px; min-height: 4px; }
+    .uv-lbl { font-size: 10.5px; color: var(--sub); margin-top: 5px; }
+
+    .kv-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-top: 1px solid var(--sep); font-size: 15px;
+    }
+    .kv-row:first-child { border-top: none; padding-top: 2px; }
+    .kv-row:last-child { padding-bottom: 2px; }
+    .kv-row span:first-child { color: var(--sub); }
+    .kv-row strong { font-weight: 600; }
+
+    .spot-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+    .spot-row::-webkit-scrollbar { display: none; }
+    .spot-chip {
+      flex: 0 0 auto; background: var(--material); color: var(--sub);
+      border: none; border-radius: 999px; padding: 8px 14px;
+      font-family: var(--sans); font-size: 13.5px; font-weight: 500; cursor: pointer;
+    }
+    .spot-chip.active { background: var(--text); color: #000000; font-weight: 600; }
+    .tide-svg { width: 100%; height: 150px; display: block; }
+
+    /* Spacious 4-Tab Native Bottom Bar */
+    .tab-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
       background: rgba(0, 0, 0, 0.92);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid var(--border);
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) 6px;
-      flex-shrink: 0;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--sep);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 8px;
+      flex-shrink: 0; z-index: 20;
     }
-    .nav-btn {
+    .tab-btn {
       background: none; border: none; color: var(--dim);
-      padding: 6px 2px; border-radius: 12px;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      font-family: var(--sans); font-size: 10.5px; font-weight: 500; cursor: pointer;
-      transition: color 0.15s, background 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-family: var(--sans); font-size: 11px; font-weight: 500;
+      cursor: pointer; padding: 2px 0;
     }
-    .nav-btn.active { color: var(--text); font-weight: 600; }
-    .nav-btn .nav-ico-wrap {
-      width: 36px; height: 26px; border-radius: 999px;
-      display: grid; place-items: center;
-      transition: background 0.15s;
-    }
-    .nav-btn.active .nav-ico-wrap { background: var(--accent-soft); color: var(--accent); }
+    .tab-btn.active { color: var(--text); font-weight: 600; }
 
-    /* Bottom Sheet Modals */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(6px);
-      display: none; align-items: flex-end; justify-content: center; z-index: 999;
+    /* Native Bottom Sheet Modal */
+    .sheet-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px); display: none;
+      align-items: flex-end; justify-content: center; z-index: 999;
     }
-    .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--surface); width: 100%; max-width: 560px;
-      border-radius: 22px 22px 0 0; padding: 18px 16px 28px 16px;
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      background: #1c1c1e; width: 100%; max-width: 540px;
+      border-radius: 24px 24px 0 0; padding: 12px 18px 30px 18px;
       max-height: 82vh; overflow-y: auto;
-      border-top: 1px solid var(--border-hi);
     }
-    .modal-handle {
-      width: 36px; height: 4px; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.2); margin: 0 auto 14px auto;
+    .sheet-grab {
+      width: 36px; height: 5px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.24); margin: 0 auto 14px auto;
     }
-    .input {
-      width: 100%; padding: 13px 14px; border-radius: 12px;
-      border: 1px solid var(--border-hi); background: #000000;
-      color: var(--text); font-family: var(--sans); font-size: 15.5px;
+    .search-field {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: none; background: rgba(255, 255, 255, 0.09);
+      color: var(--text); font-family: var(--sans); font-size: 16px;
       margin-bottom: 10px; outline: none;
     }
-    .input:focus { border-color: var(--accent); }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      background: var(--accent); color: #000000; border: none; border-radius: 12px;
-      padding: 13px 16px; font-family: var(--sans); font-weight: 700;
-      font-size: 14.5px; cursor: pointer; width: 100%;
+    .primary-btn {
+      width: 100%; padding: 13px; border-radius: 12px; border: none;
+      background: var(--text); color: #000000;
+      font-family: var(--sans); font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    .search-res { padding: 13px 6px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 15.5px; }
-    .search-res:active { background: var(--surface-2); }
-    .muted-note { font-size: 13px; color: var(--sub); line-height: 1.5; }
+    .res-item {
+      padding: 13px 4px; border-bottom: 1px solid var(--sep);
+      cursor: pointer; font-size: 16px;
+    }
   </style>
 </head>
 <body>
 <div class="app">
-  <!-- Single-Row Sleek Header -->
-  <header class="top-bar">
-    <div class="brand-mark" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
-        <circle cx="26.5" cy="9.5" r="4.5" fill="#f97316"/>
-        <path d="M23 5.5 L26 11 L29 16 L28 21 L25 25 L21 24 L20 22 L18 23.5 L13 23 L8 25 L6 24 L6 20 L5 15 L9 11 L13 8 L15 6 L18 7 L19 10 L21 10 Z" fill="#0e0e11" stroke="#fafafa" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M24.2 27.5 L27.6 27.5 L26.2 30.5 L24.6 30 Z" fill="#0e0e11" stroke="#fafafa" stroke-width="1.6" stroke-linejoin="round"/>
-      </svg>
+  <div class="sky-wash" id="skyWash"></div>
+
+  <!-- Clean Native Header -->
+  <header class="nav-header">
+    <button class="nav-action" title="Use GPS" onclick="useGPS()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="5"/></svg>
+    </button>
+    <div class="nav-center" onclick="openSearch()">
+      <div class="nav-loc"><span id="topLocName">Laverton RAAF</span> <span style="font-size:12px;opacity:0.5;">▾</span></div>
+      <div class="nav-sub" id="syncTime">Updating...</div>
     </div>
-    <button class="loc-pill" onclick="openSearch()">
-      <svg class="ico" width="15" height="15" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>
-      <span class="loc-name" id="topLocName">Loading...</span>
-      <span class="loc-chev">▾</span>
-    </button>
-    <button class="icon-btn" title="GPS" onclick="useGPS()">
-      <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-    </button>
-    <button class="icon-btn" id="refreshBtn" title="Refresh" onclick="refreshAll()">
-      <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
-    </button>
-    <button class="icon-btn" title="Settings" onclick="openSettings()">
-      <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="#0e0e11"/><circle cx="15" cy="17" r="2.2" fill="#0e0e11"/></svg>
+    <button class="nav-action" id="refreshBtn" title="Refresh" onclick="refreshAll()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
     </button>
   </header>
 
-  <!-- TAB 1: FORECAST -->
-  <div id="tab-weather" class="content active">
+  <!-- TAB 1: TODAY -->
+  <main id="view-today" class="view active">
+    <section class="hero">
+      <div class="hero-temp" id="curTemp">--°</div>
+      <div class="hero-cond" id="curCond">--</div>
+      <div class="hero-meta" id="heroMeta">H:--° · L:--° · Feels like --°</div>
+    </section>
+
     <div id="warningsBox"></div>
 
-    <!-- Atmospheric Hero Card -->
-    <div class="hero-card" id="heroCard">
-      <div class="hero-top">
-        <span class="source-badge"><span class="live-dot"></span><span id="dataSourcePill">CONNECTING</span></span>
-        <span class="sync-stamp" id="syncTime">Syncing...</span>
-      </div>
-      <div class="hero-center">
-        <div class="hero-temp" id="curTemp">--.-°</div>
-        <div class="hero-right">
-          <div class="hero-cond-wrap"><span id="curIcon"></span><span class="hero-cond" id="curCond">--</span></div>
-          <div class="hero-feels">Feels like <strong id="curFeels">--.-°</strong></div>
-        </div>
-      </div>
-      <div class="hero-footer">
-        <div class="hilo-pills">
-          <div class="hilo-item"><span>H</span><strong id="todayHi">--°</strong></div>
-          <div class="hilo-item lo"><span>L</span><strong id="todayLo">--°</strong></div>
-        </div>
-        <div class="hero-summary" id="sunBrief">Sun -- / --</div>
-      </div>
-    </div>
+    <!-- Hourly Forecast -->
+    <section class="block-flush">
+      <div class="block-title"><span>Hourly Forecast</span><span id="sourceTag" style="font-weight:500;opacity:0.65;">BOM</span></div>
+      <div class="hourly-row" id="hourlyStrip"></div>
+    </section>
 
-    <!-- 2x2 Visual Telemetry Cards -->
-    <div class="tele-grid">
-      <div class="tele-card">
-        <div>
-          <div class="tele-head">
-            <span class="tele-head-left"><svg class="ico" width="14" height="14" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Rain</span>
-          </div>
-          <div class="tele-val" id="statRain">--%</div>
-          <div class="mini-bar"><div class="mini-bar-fill" id="rainBarFill" style="width:0%;background:var(--cool);"></div></div>
-        </div>
-        <div class="tele-sub" id="statRainSub">Since 9am: --</div>
-      </div>
-
-      <div class="tele-card">
-        <div>
-          <div class="tele-head">
-            <span class="tele-head-left"><svg class="ico" width="14" height="14" viewBox="0 0 24 24"><path d="M3 9h12.5a2.5 2.5 0 1 0-2.4-3.2M3 14h15a2.5 2.5 0 1 1-2.4 3.2"/></svg>Wind</span>
-          </div>
-          <div class="tele-main">
-            <div class="tele-val" id="statWind">--</div>
-            <div class="compass-ring" title="Wind direction">
-              <svg class="ico compass-arrow" id="windArrow" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-            </div>
-          </div>
-        </div>
-        <div class="tele-sub" id="statWindSub">Humidity --%</div>
-      </div>
-
-      <div class="tele-card">
-        <div>
-          <div class="tele-head">
-            <span class="tele-head-left"><svg class="ico" width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>UV Index</span>
-          </div>
-          <div class="tele-val" id="statUvNow">--</div>
-          <div class="uv-mini-track"><div class="uv-mini-pip" id="uvMiniPip" style="left:0%"></div></div>
-        </div>
-        <div class="tele-sub" id="statUvSub">Peak --</div>
-      </div>
-
-      <div class="tele-card" onclick="switchTab('tides', document.getElementById('nav-tides'))" style="cursor:pointer;">
-        <div>
-          <div class="tele-head">
-            <span class="tele-head-left"><svg class="ico" width="14" height="14" viewBox="0 0 24 24"><path d="M3 10c2.2 0 2.8-2 5-2s2.8 2 5 2 2.8-2 5-2 2.2 1.4 3 1.8"/><path d="M3 16c2.2 0 2.8-2 5-2s2.8 2 5 2 2.8-2 5-2 2.2 1.4 3 1.8"/></svg>Next Tide</span>
-            <span style="font-size:11px;color:var(--dim);">›</span>
-          </div>
-          <div class="tele-val" id="statTideNext">--</div>
-        </div>
-        <div class="tele-sub" id="statTideSub">--</div>
-      </div>
-    </div>
-
-    <!-- Hourly Forecast Card -->
-    <div class="section-card">
-      <div class="sec-head"><span>Next 24 Hours</span><span class="sec-hint">SCROLL</span></div>
-      <div class="hourly-scroll" id="hourlyStrip"></div>
-    </div>
-
-    <!-- 7-Day Outlook Card -->
-    <div class="section-card">
-      <div class="sec-head"><span>7-Day Outlook</span><span class="sec-hint">TAP DAY</span></div>
+    <!-- 7-Day Forecast -->
+    <section class="block-flush">
+      <div class="block-title"><span>7-Day Forecast</span></div>
       <div id="dailyList"></div>
+    </section>
+
+    <!-- Borderless Condition Tiles -->
+    <section class="tiles">
+      <div class="tile">
+        <div class="tile-lbl">Rain</div>
+        <div class="tile-val" id="statRain">--%</div>
+        <div class="tile-foot" id="statRainSub">Since 9am: --</div>
+      </div>
+      <div class="tile">
+        <div class="tile-lbl">Wind</div>
+        <div class="tile-val" id="statWind">--</div>
+        <div class="tile-foot" id="statWindSub">Humidity --%</div>
+      </div>
+      <div class="tile" onclick="switchView('uv', document.getElementById('tab-uv'))" style="cursor:pointer;">
+        <div class="tile-lbl">UV Index</div>
+        <div class="tile-val" id="statUvNow">--</div>
+        <div class="tile-foot" id="statUvSub">Peak --</div>
+      </div>
+      <div class="tile" onclick="switchView('tides', document.getElementById('tab-tides'))" style="cursor:pointer;">
+        <div class="tile-lbl">Next Tide</div>
+        <div class="tile-val" id="statTideNext">--</div>
+        <div class="tile-foot" id="statTideSub">--</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2: UNIFIED MAP (RADAR / STATIONS / LIGHTNING) -->
+  <section id="view-map" class="view map-view">
+    <div class="map-top-switch">
+      <button class="seg-btn active" id="seg-radar" onclick="switchMapLayer('radar')">Radar</button>
+      <button class="seg-btn" id="seg-stations" onclick="switchMapLayer('stations')">Stations</button>
+      <button class="seg-btn" id="seg-lightning" onclick="switchMapLayer('lightning')">Lightning</button>
     </div>
-  </div>
 
-  <!-- TAB 2: RADAR (WINDY BOM ONLY) -->
-  <div id="tab-radar" class="content map-tab">
-    <div class="map-stage"><iframe id="radarFrame" title="Live Weather Radar" loading="lazy" allowfullscreen></iframe></div>
-  </div>
+    <!-- Layer 1: Windy BOM Radar -->
+    <div class="map-layer active" id="layer-radar">
+      <iframe id="radarFrame" title="Live BOM Radar" loading="lazy" allowfullscreen></iframe>
+    </div>
 
-  <!-- TAB 3: STATIONS -->
-  <div id="tab-stations" class="content map-tab">
-    <div class="map-stage">
+    <!-- Layer 2: BOM Stations -->
+    <div class="map-layer" id="layer-stations">
       <div id="stationsMap"></div>
-      <svg class="crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg>
-    </div>
-    <div class="stn-panel" id="stnPanel">
-      <div class="stn-head">
-        <div><div class="stn-title" id="stnTitle">--</div><div class="stn-meta" id="stnMeta">TAP A STATION DOT</div></div>
-        <button class="icon-btn" onclick="document.getElementById('stnPanel').classList.remove('open')" style="width:30px;height:30px;"><svg class="ico" width="15" height="15" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="stn-sheet" id="stnPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:16px;font-weight:600;" id="stnTitle">--</div>
+            <div style="font-size:12px;color:var(--sub);" id="stnMeta">Tap a station dot</div>
+          </div>
+          <button class="nav-action" onclick="document.getElementById('stnPanel').classList.remove('open')" style="width:28px;height:28px;">✕</button>
+        </div>
+        <div class="stn-grid">
+          <div><div class="stn-k">Temp</div><div class="stn-v" id="stnTemp">--</div></div>
+          <div><div class="stn-k">Feels</div><div class="stn-v" id="stnFeels">--</div></div>
+          <div><div class="stn-k">Wind</div><div class="stn-v" id="stnWind">--</div></div>
+          <div><div class="stn-k">Rain 9am</div><div class="stn-v" id="stnRain">--</div></div>
+        </div>
+        <button class="primary-btn" onclick="applySelectedStation()">Set as Location</button>
       </div>
-      <div class="stn-stats">
-        <div><div class="stn-k">Temp</div><div class="stn-v" id="stnTemp">--</div></div>
-        <div><div class="stn-k">Feels</div><div class="stn-v" id="stnFeels">--</div></div>
-        <div><div class="stn-k">Wind</div><div class="stn-v" id="stnWind">--</div></div>
-        <div><div class="stn-k">Rain 9am</div><div class="stn-v" id="stnRain">--</div></div>
-      </div>
-      <button class="btn" onclick="applySelectedStation()">Use This Station</button>
-    </div>
-    <div class="stn-bar">
-      <div class="stn-actions">
-        <button class="stn-mini-btn" onclick="zoomStationsAU()">All AU</button>
-        <button class="stn-mini-btn" onclick="zoomStationsLocal()">Near Me</button>
-        <button class="stn-mini-btn primary" onclick="scanMapCentre()">Scan Centre</button>
-      </div>
-      <div class="muted-note" style="font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between;"><span>TAP DOT FOR STATION</span><span id="stnCountLabel">BOM STATIONS</span></div>
-    </div>
-  </div>
-
-  <!-- TAB 4: LIGHTNING -->
-  <div id="tab-lightning" class="content map-tab">
-    <div class="map-stage"><iframe id="lightningFrame" title="Live Lightning Map" loading="lazy" allowfullscreen></iframe></div>
-    <div class="stn-bar">
-      <div class="stn-actions">
-        <button class="stn-mini-btn" onclick="loadLightning(4,-26.5,134.5)">All AU</button>
-        <button class="stn-mini-btn primary" onclick="loadLightning(7,state.lat,state.lon)">Near Me</button>
-        <a class="stn-mini-btn" id="lightningExtLink" href="https://www.lightningmaps.org/" target="_blank" rel="noopener">Full Map</a>
-      </div>
-      <div class="muted-note" style="font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between;"><span>LIVE STRIKES · BLITZORTUNG</span><span>WHITE = NEW</span></div>
-    </div>
-  </div>
-
-  <!-- TAB 5: UV & SUN -->
-  <div id="tab-uv" class="content">
-    <div class="uv-hero-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:13px;font-weight:600;color:var(--sub);">UV Telemetry</span>
-        <span id="uvCatTop" style="font-family:var(--mono);font-size:12px;color:var(--text);font-weight:600;">--</span>
-      </div>
-      <div class="uv-top">
-        <div class="uv-num" id="uvBigNum">--</div>
-        <div class="uv-tag"><span class="uv-dot" id="uvDot"></span><span id="uvCatLabel">--</span></div>
-      </div>
-      <div class="uv-scale"><div class="uv-needle" id="uvNeedle" style="left:0%"></div></div>
-      <div class="muted-note" id="uvAdviceText">Loading UV guidance...</div>
-    </div>
-
-    <div class="section-card">
-      <div class="sec-head"><span>Daylight & Hazards</span></div>
-      <div>
-        <div class="rule-row"><span>Sun protection window</span><strong id="uvWindow">--</strong></div>
-        <div class="rule-row"><span>Peak UV today</span><strong id="uvPeak">--</strong></div>
-        <div class="rule-row"><span>Sunrise / Sunset</span><strong id="sunTimes">--</strong></div>
-        <div class="rule-row"><span>Fire danger rating</span><strong id="fireDanger">--</strong></div>
+      <div class="floating-pills">
+        <button class="float-btn" onclick="zoomStationsAU()">All Australia</button>
+        <button class="float-btn" onclick="zoomStationsLocal()">Near Me</button>
       </div>
     </div>
 
-    <div class="section-card">
-      <div class="sec-head"><span>Hourly UV</span><span class="sec-hint">6AM – 8PM</span></div>
+    <!-- Layer 3: Live Lightning -->
+    <div class="map-layer" id="layer-lightning">
+      <iframe id="lightningFrame" title="Live Lightning" loading="lazy" allowfullscreen></iframe>
+      <div class="floating-pills">
+        <button class="float-btn" onclick="loadLightning(4,-26.5,134.5)">All Australia</button>
+        <button class="float-btn" onclick="loadLightning(7,state.lat,state.lon)">Near Me</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: UV & SUN -->
+  <section id="view-uv" class="view">
+    <div class="block" style="margin-top:8px;">
+      <div class="block-title"><span>UV Index</span><span id="uvCatLabel" style="color:var(--text);">--</span></div>
+      <div class="uv-big" id="uvBigNum">--</div>
+      <div class="uv-track"><div class="uv-dot" id="uvNeedle" style="left:0%"></div></div>
+      <div style="font-size:14px;color:var(--sub);line-height:1.45;" id="uvAdviceText">Loading UV guidance...</div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>Hourly UV</span></div>
       <div class="uv-bars" id="uvBars"></div>
     </div>
-  </div>
 
-  <!-- TAB 6: TIDES -->
-  <div id="tab-tides" class="content">
-    <div class="spot-strip" id="coastalPresets"></div>
-    <div class="tide-chart-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span id="tideLocationNote" style="font-size:13px;font-weight:600;color:var(--sub);">36h Sea Level Curve</span>
-        <span id="tideSourceTag" class="source-badge">--</span>
-      </div>
-      <svg id="tideSvg" class="tide-svg" viewBox="0 0 360 155"></svg>
+    <div class="block">
+      <div class="kv-row"><span>Sun protection</span><strong id="uvWindow">--</strong></div>
+      <div class="kv-row"><span>Peak UV today</span><strong id="uvPeak">--</strong></div>
+      <div class="kv-row"><span>Sunrise & sunset</span><strong id="sunTimes">--</strong></div>
+      <div class="kv-row"><span>Fire danger</span><strong id="fireDanger">--</strong></div>
     </div>
-    <div class="section-card">
-      <div class="sec-head"><span>High & Low Times</span></div>
-      <div id="tideExtremesList"></div>
-    </div>
-    <div class="section-card">
-      <div class="sec-head"><span>Marine Conditions</span></div>
-      <div>
-        <div class="rule-row"><span>Wave / Swell height</span><strong id="swellVal">--</strong></div>
-        <div class="rule-row"><span>Sea surface temp</span><strong id="waterTempVal">--</strong></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Pill Nav -->
-  <nav class="nav">
-    <button class="nav-btn active" id="nav-weather" onclick="switchTab('weather', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></span>
-      <span>Forecast</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('radar', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 12l6.2-6.2"/></svg></span>
-      <span>Radar</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('stations', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M12 12v9M8 21h8"/><circle cx="12" cy="9" r="2.2" fill="currentColor"/><path d="M7.5 13.5a6.5 6.5 0 0 1 0-9M16.5 4.5a6.5 6.5 0 0 1 0 9"/></svg></span>
-      <span>Stations</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('lightning', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l9.5-11.5H13L13 2Z"/></svg></span>
-      <span>Lightning</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('uv', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M4 17h16"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 4v3M5.5 7.5l2 2M18.5 7.5l-2 2M3 13h2M19 13h2"/></svg></span>
-      <span>UV</span>
-    </button>
-    <button class="nav-btn" id="nav-tides" onclick="switchTab('tides', this)">
-      <span class="nav-ico-wrap"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M3 10c2.2 0 2.8-2 5-2s2.8 2 5 2 2.8-2 5-2 2.2 1.4 3 1.8"/><path d="M3 16c2.2 0 2.8-2 5-2s2.8 2 5 2 2.8-2 5-2 2.2 1.4 3 1.8"/></svg></span>
-      <span>Tides</span>
-    </button>
-  </nav>
-</div>
-
-<!-- Modals -->
-<div class="modal-bg" id="searchModal" onclick="if(event.target===this) closeModals()">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <div style="font-size:13px;font-weight:600;color:var(--sub);margin-bottom:10px;">Select Location</div>
-    <input class="input" id="searchInput" placeholder="Suburb, town or beach (e.g. Laverton, Bondi)..." oninput="debouncedSearch(this.value)" />
-    <button class="btn" style="margin-bottom:10px;" onclick="useGPS(); closeModals();">
-      <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-      <span>Use Current GPS</span>
-    </button>
-    <div id="searchResults"></div>
-  </div>
-</div>
-
-<div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeModals()">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <div style="font-size:13px;font-weight:600;color:var(--sub);margin-bottom:8px;">Harbour Tide API (Optional)</div>
-    <p class="muted-note" style="margin-top:0;">For official harbour tide stations, paste your free key from <em>stormglass.io</em> (10 calls/day, cached 12 hrs):</p>
-    <input class="input" id="sgKeyInput" placeholder="Stormglass API key (optional)" />
-    <button class="btn" onclick="saveSettings()">Save Settings</button>
-  </div>
-</div>
-
-<script>
-const STORE_KEY = "au_weather_state_v3";
-const COASTAL_SPOTS = [
-  {name:"Port Phillip",lat:-37.872,lon:144.832},{name:"Sydney",lat:-33.856,lon:151.215},
-  {name:"Gold Coast",lat:-27.975,lon:153.431},{name:"Moreton Bay",lat:-27.383,lon:153.172},
-  {name:"Fremantle",lat:-32.056,lon:115.735},{name:"Glenelg",lat:-34.980,lon:138.508},
-  {name:"Hobart",lat:-42.883,lon:147.338},{name:"Darwin",lat:-12.463,lon:130.841},{name:"Cairns",lat:-16.920,lon:145.778}
-];
-const AU_STATIONS = [
-  ["Laverton RAAF, VIC",-37.8565,144.7566],["Melbourne Olympic Pk, VIC",-37.83,144.98],["Melbourne Airport, VIC",-37.67,144.83],
-  ["Essendon Airport, VIC",-37.73,144.91],["Moorabbin Airport, VIC",-37.98,145.10],["Avalon Airport, VIC",-38.04,144.47],
-  ["Point Wilson, VIC",-38.10,144.54],["Frankston, VIC",-38.15,145.16],["Geelong Racecourse, VIC",-38.17,144.38],
-  ["Cerberus, VIC",-38.37,145.22],["Scoresby, VIC",-37.87,145.26],["Coldstream, VIC",-37.72,145.41],
-  ["Ballarat, VIC",-37.51,143.79],["Bendigo, VIC",-36.74,144.33],["Mildura, VIC",-34.24,142.09],
-  ["Warrnambool, VIC",-38.30,142.45],["East Sale, VIC",-38.12,147.13],["Albury, NSW",-36.07,146.95],
-  ["Sydney Observatory Hill, NSW",-33.86,151.21],["Sydney Airport, NSW",-33.95,151.17],["Bankstown, NSW",-33.92,150.99],
-  ["Parramatta North, NSW",-33.79,151.02],["Penrith, NSW",-33.72,150.68],["Richmond RAAF, NSW",-33.60,150.78],
-  ["Wollongong Bellambi, NSW",-34.37,150.93],["Newcastle Nobbys, NSW",-32.92,151.80],["Canberra Airport, ACT",-35.31,149.20],
-  ["Wagga Wagga, NSW",-35.16,147.46],["Coffs Harbour, NSW",-30.31,153.12],["Dubbo, NSW",-32.22,148.58],
-  ["Broken Hill, NSW",-32.00,141.47],["Brisbane, QLD",-27.48,153.04],["Brisbane Airport, QLD",-27.39,153.13],
-  ["Amberley, QLD",-27.63,152.71],["Gold Coast Seaway, QLD",-27.94,153.43],["Sunshine Coast, QLD",-26.60,153.09],
-  ["Toowoomba, QLD",-27.54,151.91],["Rockhampton, QLD",-23.38,150.48],["Mackay, QLD",-21.12,149.22],
-  ["Townsville, QLD",-19.25,146.77],["Cairns Airport, QLD",-16.87,145.75],["Mount Isa, QLD",-20.68,139.49],
-  ["Adelaide West Tce, SA",-34.93,138.58],["Adelaide Airport, SA",-34.95,138.52],["Parafield, SA",-34.80,138.63],
-  ["Mount Gambier, SA",-37.75,140.77],["Port Augusta, SA",-32.51,137.72],["Perth Metro, WA",-31.92,115.87],
-  ["Perth Airport, WA",-31.93,115.98],["Swanbourne, WA",-31.96,115.76],["Rottnest Island, WA",-32.01,115.50],
-  ["Mandurah, WA",-32.52,115.71],["Albany, WA",-34.94,117.80],["Geraldton, WA",-28.80,114.70],
-  ["Kalgoorlie, WA",-30.79,121.45],["Broome, WA",-17.95,122.24],["Hobart Ellerslie Rd, TAS",-42.89,147.33],
-  ["Hobart Airport, TAS",-42.83,147.50],["Launceston Airport, TAS",-41.54,147.20],["Devonport, TAS",-41.17,146.43],
-  ["Darwin Airport, NT",-12.42,130.89],["Alice Springs, NT",-23.80,133.89]
-];
-
-let state = null;
-try { state = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch {}
-if (!state) {
-  let old = null;
-  try { old = JSON.parse(localStorage.getItem("au_weather_state_v2") || localStorage.getItem("au_weather_state") || "null"); } catch {}
-  state = { lat:-37.8565, lon:144.7566, name:"Laverton RAAF, VIC", tideSpot:null, stormglassKey:old?.stormglassKey || "" };
-}
-
-let stnMap = null, stnMarkers = [], activeStnPin = null, selectedStation = null, searchTimer = null, lightningLoadedKey = "", radarLoadedKey = "";
-
-const saveState = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
-const distKm = (a,b,c,d) => { const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,z=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2; return R*2*Math.atan2(Math.sqrt(z),Math.sqrt(1-z)); };
-
-function weatherSvg(type, size = 24) {
-  const s = `class="ico" width="${size}" height="${size}" viewBox="0 0 24 24"`;
-  return ({
-    sun:`<svg ${s}><circle cx="12" cy="12" r="4.5" stroke="#f97316"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="#f97316"/></svg>`,
-    moon:`<svg ${s}><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke="#a1a1aa"/></svg>`,
-    partly:`<svg ${s}><path d="M10 4v1.8M4.5 6.5l1.3 1.3M15.5 6.5l-1.3 1.3M3 12h1.8M7.8 12.2a3.3 3.3 0 0 1 5.6-2.4" stroke="#f97316"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1A3.8 3.8 0 0 0 8 19Z"/></svg>`,
-    cloud:`<svg ${s}><path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.7-1.2A4.2 4.2 0 0 0 7 18Z"/></svg>`,
-    drizzle:`<svg ${s}><path d="M7 15h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.7-1.2A4.2 4.2 0 0 0 7 15Z"/><path d="M9 18.5v1.5M13 18.5v1.5M16 18.5v1.5" stroke="#38bdf8"/></svg>`,
-    rain:`<svg ${s}><path d="M7 14.5h10a3.8 3.8 0 0 0 .5-7.6 5.2 5.2 0 0 0-10.2-1.1A4 4 0 0 0 7 14.5Z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3" stroke="#38bdf8"/></svg>`,
-    storm:`<svg ${s}><path d="M7 14.5h10a3.8 3.8 0 0 0 .5-7.6 5.2 5.2 0 0 0-10.2-1.1A4 4 0 0 0 7 14.5Z"/><path d="M13 14.5l-2.5 4h3l-2 4" stroke="#f97316"/></svg>`,
-    fog:`<svg ${s}><path d="M4 9h16M3 13h18M5 17h14" stroke="#a1a1aa"/></svg>`,
-    wind:`<svg ${s}><path d="M3 9h12.5a2.5 2.5 0 1 0-2.4-3.2M3 14h15a2.5 2.5 0 1 1-2.4 3.2M3 19h8"/></svg>`
-  })[type] || `<svg ${s}><path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.7-1.2A4.2 4.2 0 0 0 7 18Z"/></svg>`;
-}
-const alertSvg = `<svg class="ico" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>`;
-
-function setHeroGlow(type) {
-  const card = document.getElementById("heroCard");
-  if (!card) return;
-  const map = {
-    sun: "rgba(249, 115, 22, 0.22)",
-    partly: "rgba(245, 158, 11, 0.16)",
-    rain: "rgba(56, 189, 248, 0.18)",
-    drizzle: "rgba(56, 189, 248, 0.15)",
-    storm: "rgba(168, 85, 247, 0.20)",
-    moon: "rgba(99, 102, 241, 0.16)",
-    cloud: "rgba(161, 161, 170, 0.12)",
-    fog: "rgba(161, 161, 170, 0.12)"
-  };
-  card.style.setProperty("--glow", map[type] || "rgba(249, 115, 22, 0.15)");
-}
-
-function dirToDeg(dir) {
-  const d = (dir || "").toUpperCase().trim();
-  const table = {N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5};
-  return table[d] ?? null;
-}
-
-function switchTab(tab, btn) {
-  document.querySelectorAll(".content").forEach(el => el.classList.remove("active"));
-  document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
-  document.getElementById("tab-" + tab).classList.add("active");
-  if (btn) btn.classList.add("active");
-  if (tab === "radar" && radarLoadedKey !== `${state.lat},${state.lon}`) loadRadarEmbed(8, state.lat, state.lon);
-  if (tab === "stations") setTimeout(() => { if (!stnMap) initStationsMap(); else stnMap.invalidateSize(); }, 80);
-  if (tab === "lightning" && lightningLoadedKey !== `${state.lat},${state.lon}`) loadLightning(7, state.lat, state.lon);
-}
-
-function loadRadarEmbed(zoom, lat, lon) {
-  radarLoadedKey = `${lat},${lon}`;
-  document.getElementById("radarFrame").src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=${zoom}&overlay=radar&product=radar&level=surface&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&detailLat=${lat.toFixed(3)}&detailLon=${lon.toFixed(3)}&marker=true&message=true`;
-}
-
-function loadLightning(zoom, lat, lon) {
-  lightningLoadedKey = `${lat},${lon}`;
-  document.getElementById("lightningFrame").src = `https://map.blitzortung.org/index.php?interactive=1&NavigationControl=1&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=0&ScaleControl=1&LinksCheckboxChecked=0&MapStyle=2&MapStyleRangeValue=10&Advertisment=0#${zoom}/${lat.toFixed(3)}/${lon.toFixed(3)}`;
-  document.getElementById("lightningExtLink").href = `https://www.lightningmaps.org/#m=oss;t=3;s=0;o=0;b=;ts=0;z=${zoom};y=${lat.toFixed(4)};x=${lon.toFixed(4)};`;
-}
-
-function openSearch() { document.getElementById("searchModal").classList.add("open"); setTimeout(() => document.getElementById("searchInput").focus(), 100); }
-function openSettings() { document.getElementById("sgKeyInput").value = state.stormglassKey || ""; document.getElementById("settingsModal").classList.add("open"); }
-function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
-function saveSettings() { state.stormglassKey = document.getElementById("sgKeyInput").value.trim(); saveState(); closeModals(); loadTides(); }
-
-function useGPS() {
-  if (!navigator.geolocation) return alert("GPS not supported in this browser.");
-  document.getElementById("topLocName").textContent = "Locating...";
-  navigator.geolocation.getCurrentPosition(async pos => {
-    state.lat = +pos.coords.latitude.toFixed(4); state.lon = +pos.coords.longitude.toFixed(4);
-    state.name = `${state.lat.toFixed(2)}, ${state.lon.toFixed(2)}`; state.tideSpot = null;
-    try { const r = await fetch(`https://api.weather.bom.gov.au/v1/locations?search=${state.lat},${state.lon}`); if (r.ok) { const j = await r.json(); if (j.data?.[0]) state.name = `${j.data[0].name}, ${j.data[0].state}`; } } catch {}
-    saveState(); refreshAll();
-  }, () => { alert("Could not get GPS location."); document.getElementById("topLocName").textContent = state.name; }, { enableHighAccuracy:true, timeout:10000 });
-}
-
-function debouncedSearch(q) {
-  clearTimeout(searchTimer);
-  const box = document.getElementById("searchResults");
-  if (q.trim().length < 2) { box.innerHTML = ""; return; }
-  searchTimer = setTimeout(async () => {
-    box.innerHTML = "<div class='muted-note'>Searching...</div>";
-    try {
-      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&countryCode=AU`);
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const j = await r.json();
-      if (!j.results?.length) { box.innerHTML = "<div class='muted-note'>No Australian places found.</div>"; return; }
-      box.innerHTML = j.results.map(p => {
-        const obj = { lat:p.latitude, lon:p.longitude, name:p.name + (p.admin1 ? ", " + abbrState(p.admin1) : "") };
-        return `<div class="search-res" onclick='selectPlace(${JSON.stringify(obj).replace(/'/g, "&#39;")})'><strong>${p.name}</strong> <span style="color:var(--dim)">${p.admin1 || ""}</span></div>`;
-      }).join("");
-    } catch { box.innerHTML = "<div class='muted-note'>Search error.</div>"; }
-  }, 300);
-}
-
-const abbrState = s => ({"New South Wales":"NSW","Victoria":"VIC","Queensland":"QLD","Western Australia":"WA","South Australia":"SA","Tasmania":"TAS","Northern Territory":"NT","Australian Capital Territory":"ACT"}[s] || s);
-function selectPlace(p) { state.lat = p.lat; state.lon = p.lon; state.name = p.name; state.tideSpot = null; saveState(); closeModals(); refreshAll(); }
-
-function bomIconToType(desc) {
-  const d = (desc || "").toLowerCase();
-  if (d.includes("storm") || d.includes("thunder")) return "storm";
-  if (d.includes("heavy_shower") || d.includes("rain")) return "rain";
-  if (d.includes("shower")) return "drizzle";
-  if (d.includes("partly_cloudy") || d.includes("mostly_sunny")) return "partly";
-  if (d.includes("cloudy") || d.includes("overcast")) return "cloud";
-  if (d.includes("fog") || d.includes("haze")) return "fog";
-  if (d.includes("wind")) return "wind";
-  if (d.includes("night")) return "moon";
-  return "sun";
-}
-
-function wmoToInfo(c) {
-  if (c === 0) return ["Clear","sun"]; if (c <= 2) return ["Partly Cloudy","partly"]; if (c === 3) return ["Cloudy","cloud"];
-  if (c <= 48) return ["Fog","fog"]; if (c <= 57) return ["Drizzle","drizzle"];
-  if (c <= 67 || (c >= 80 && c <= 82)) return ["Rain / Showers","rain"]; if (c >= 95) return ["Thunderstorm","storm"];
-  return ["Fair","partly"];
-}
-
-const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString("en-AU", { hour:"numeric", minute:"2-digit", hour12:true }) : "--";
-const fmtHour = iso => new Date(iso).toLocaleTimeString("en-AU", { hour:"numeric", hour12:true }).replace(" ", "");
-const fmtSyncStamp = d => d.toLocaleTimeString("en-AU", { hour:"numeric", minute:"2-digit", hour12:true });
-
-function uvMeta(u) {
-  if (u == null) return { cat:"--", color:"#8e8e96", adv:"No UV data." };
-  if (u < 3) return { cat:"Low", color:"#22c55e", adv:"No protection needed unless outside for extended periods." };
-  if (u < 6) return { cat:"Moderate", color:"#eab308", adv:"Slip on a shirt, slop on SPF50+, slap on a hat." };
-  if (u < 8) return { cat:"High", color:"#f97316", adv:"Sun protection essential. Seek shade around midday." };
-  if (u < 11) return { cat:"Very High", color:"#ef4444", adv:"Extra protection needed. Avoid direct sun 10am-3pm." };
-  return { cat:"Extreme", color:"#a855f7", adv:"Skin burns rapidly. Stay in shade and wear full protection." };
-}
-
-async function fetchBomEndpoint(gh, path) {
-  let r = await fetch(`https://api.weather.bom.gov.au/v1/locations/${gh}/${path}`);
-  if (!r.ok && gh.length > 6) r = await fetch(`https://api.weather.bom.gov.au/v1/locations/${gh.slice(0,6)}/${path}`);
-  if (!r.ok) throw new Error("BOM " + r.status);
-  return r.json();
-}
-
-async function fetchBomAtCoords(lat, lon) {
-  const locRes = await fetch(`https://api.weather.bom.gov.au/v1/locations?search=${lat},${lon}`);
-  if (!locRes.ok) throw new Error("loc");
-  const first = (await locRes.json()).data?.[0];
-  if (!first) throw new Error("none");
-  const gh = first.geohash || first.id.split("-").pop();
-  const [o, d, w] = await Promise.allSettled([fetchBomEndpoint(gh,"observations"), fetchBomEndpoint(gh,"forecasts/daily"), fetchBomEndpoint(gh,"warnings")]);
-  return { place:first, obs:o.status==="fulfilled"?o.value.data:null, daily:d.status==="fulfilled"?d.value.data:null, warn:w.status==="fulfilled"?w.value.data:null };
-}
-
-async function loadWeather() {
-  const btn = document.getElementById("refreshBtn");
-  if (btn) btn.classList.add("spinning");
-  document.getElementById("topLocName").textContent = state.name;
-  document.getElementById("syncTime").textContent = "Syncing...";
-  try {
-    const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${state.lat}&longitude=${state.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,uv_index&hourly=temperature_2m,precipitation_probability,uv_index,weather_code&daily=temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,weather_code,sunrise,sunset&timezone=auto&forecast_days=7`;
-    const omPromise = fetch(omUrl, { cache: "no-store" }).then(r => {
-      if (!r.ok) throw new Error("Forecast HTTP " + r.status);
-      return r.json();
-    });
-    let bomObs = null, bomDaily = null, bomWarn = null, bomUsed = false;
-    try {
-      const b = await fetchBomAtCoords(state.lat, state.lon);
-      bomObs = b.obs; bomDaily = b.daily; bomWarn = b.warn;
-      if (bomObs || bomDaily) bomUsed = true;
-    } catch {}
-    const om = await omPromise;
-    document.getElementById("syncTime").textContent = `Updated ${fmtSyncStamp(new Date())}`;
-    document.getElementById("warningsBox").innerHTML = (bomWarn || []).filter(w => w.phase !== "cancelled").map(w => `<div class="warning-banner">${alertSvg}<div><strong>${w.short_title || w.title}</strong><span>${w.title}</span></div></div>`).join("");
-
-    const curTemp = bomObs?.temp ?? om.current.temperature_2m;
-    const curFeels = bomObs?.temp_feels_like ?? om.current.apparent_temperature;
-    const todayBom = bomDaily?.[0];
-    const [omCond, omType] = wmoToInfo(om.current.weather_code);
-    const activeType = todayBom?.icon_descriptor ? bomIconToType(todayBom.icon_descriptor) : omType;
-
-    setHeroGlow(activeType);
-    document.getElementById("curTemp").textContent = curTemp != null ? `${Number(curTemp).toFixed(1)}°` : "--.-°";
-    document.getElementById("curFeels").textContent = curFeels != null ? `${Number(curFeels).toFixed(1)}°` : "--.-°";
-    document.getElementById("curCond").textContent = todayBom?.short_text || omCond;
-    document.getElementById("curIcon").innerHTML = weatherSvg(activeType, 28);
-    document.getElementById("dataSourcePill").textContent = bomUsed ? `BOM · ${(bomObs?.station?.name || "OFFICIAL").toUpperCase()}` : "OPEN-METEO";
-    document.getElementById("todayHi").textContent = `${todayBom?.temp_max ?? Math.round(om.daily.temperature_2m_max[0]) ?? "--"}°`;
-    document.getElementById("todayLo").textContent = `${todayBom?.temp_min ?? Math.round(om.daily.temperature_2m_min[0]) ?? "--"}°`;
-
-    const sr = fmtTime(todayBom?.astronomical?.sunrise_time || om.daily.sunrise[0]);
-    const ss = fmtTime(todayBom?.astronomical?.sunset_time || om.daily.sunset[0]);
-    document.getElementById("sunBrief").textContent = `☀ ${sr} · ${ss}`;
-
-    const rainChance = todayBom?.rain?.chance ?? om.daily.precipitation_probability_max[0] ?? 0;
-    document.getElementById("statRain").textContent = `${rainChance}%`;
-    document.getElementById("rainBarFill").style.width = `${Math.min(100, rainChance)}%`;
-    document.getElementById("statRainSub").textContent = bomObs?.rain_since_9am != null ? `Since 9am: ${bomObs.rain_since_9am} mm` : `Est: ${om.daily.precipitation_sum[0]} mm`;
-
-    const windSpd = bomObs?.wind?.speed_kilometre ?? Math.round(om.current.wind_speed_10m);
-    const windDir = bomObs?.wind?.direction || "";
-    const windDeg = dirToDeg(windDir) ?? om.current.wind_direction_10m ?? 0;
-    document.getElementById("statWind").textContent = `${windSpd} km/h ${windDir}`.trim();
-    document.getElementById("windArrow").style.transform = `rotate(${(windDeg + 180) % 360}deg)`;
-    document.getElementById("statWindSub").textContent = `Humidity ${bomObs?.humidity ?? om.current.relative_humidity_2m ?? "--"}%`;
-
-    const uvNow = Math.round((om.current.uv_index ?? 0) * 10) / 10;
-    const uvMax = todayBom?.uv?.max_index ?? Math.round(om.daily.uv_index_max[0]);
-    const uvm = uvMeta(uvNow);
-    document.getElementById("statUvNow").textContent = `${uvNow} · ${uvm.cat}`;
-    document.getElementById("uvMiniPip").style.left = `${Math.min(100, (uvNow / 12) * 100)}%`;
-    document.getElementById("statUvSub").textContent = `Peak ${uvMax ?? "--"}`;
-
-    document.getElementById("uvBigNum").textContent = uvNow;
-    document.getElementById("uvCatTop").textContent = `MAX ${uvMax ?? "--"}`;
-    document.getElementById("uvCatLabel").textContent = uvm.cat;
-    document.getElementById("uvDot").style.background = uvm.color;
-    document.getElementById("uvNeedle").style.left = `${Math.min(100, (uvNow / 12) * 100)}%`;
-    document.getElementById("uvAdviceText").textContent = uvm.adv;
-    const uvS = todayBom?.uv?.start_time ? fmtTime(todayBom.uv.start_time) : null, uvE = todayBom?.uv?.end_time ? fmtTime(todayBom.uv.end_time) : null;
-    document.getElementById("uvWindow").textContent = (uvS && uvE) ? `${uvS} – ${uvE}` : "Check UV >= 3 below";
-    document.getElementById("uvPeak").textContent = `${uvMax ?? "--"} (${uvMeta(uvMax).cat})`;
-    document.getElementById("sunTimes").textContent = `${sr} / ${ss}`;
-    document.getElementById("fireDanger").textContent = todayBom?.fire_danger || "Not issued";
-
-    const nowMs = Date.now();
-    let sIdx = om.hourly.time.findIndex(t => new Date(t).getTime() >= nowMs - 3600000);
-    if (sIdx < 0) sIdx = 0;
-    let hHtml = "";
-    for (let i = sIdx; i < Math.min(sIdx + 24, om.hourly.time.length); i++) {
-      const [, tp] = wmoToInfo(om.hourly.weather_code[i]), pr = om.hourly.precipitation_probability[i] ?? 0;
-      const isNow = i === sIdx;
-      hHtml += `<div class="hour-pill ${isNow ? "now" : ""}"><div class="t">${isNow ? "Now" : fmtHour(om.hourly.time[i])}</div><div>${weatherSvg(tp,22)}</div><div class="tmp">${Math.round(om.hourly.temperature_2m[i])}°</div><div class="rn ${pr<15?"dry":""}">${pr>0?pr+"%":"·"}</div></div>`;
-    }
-    document.getElementById("hourlyStrip").innerHTML = hHtml;
-
-    const todayStr = om.daily.time[0];
-    let uvHtml = "";
-    for (let i = 0; i < om.hourly.time.length; i++) {
-      if (!om.hourly.time[i].startsWith(todayStr)) continue;
-      const hr = new Date(om.hourly.time[i]).getHours();
-      if (hr < 6 || hr > 20) continue;
-      const val = om.hourly.uv_index[i] || 0;
-      uvHtml += `<div class="uv-bar-col"><div style="font-family:var(--mono);font-size:10px;color:var(--sub);margin-bottom:2px;">${val>=1?Math.round(val):""}</div><div class="uv-bar" style="height:${Math.max(3,Math.min(100,(val/13)*100))}%;background:${uvMeta(val).color};"></div><div class="uv-bar-lbl">${hr>12?(hr-12)+'p':hr===12?'12p':hr+'a'}</div></div>`;
-    }
-    document.getElementById("uvBars").innerHTML = uvHtml;
-
-    const days = bomDaily?.length ? bomDaily.slice(0, 7).map((d, i) => ({
-      label: i===0 ? "Today" : new Date(d.date).toLocaleDateString("en-AU",{weekday:"short"}), type:bomIconToType(d.icon_descriptor),
-      short:d.short_text||"", ext:d.extended_text||"", hi:d.temp_max??Math.round(om.daily.temperature_2m_max[i]??25),
-      lo:d.temp_min??Math.round(om.daily.temperature_2m_min[i]??15), rain:d.rain?.chance
-    })) : om.daily.time.map((t, i) => {
-      const [desc, tp] = wmoToInfo(om.daily.weather_code[i]);
-      return { label:i===0?"Today":new Date(t).toLocaleDateString("en-AU",{weekday:"short"}), type:tp, short:desc, ext:`Rain chance ${om.daily.precipitation_probability_max[i]}%, ~${om.daily.precipitation_sum[i]} mm. Max UV ${Math.round(om.daily.uv_index_max[i])}.`, hi:Math.round(om.daily.temperature_2m_max[i]), lo:Math.round(om.daily.temperature_2m_min[i]), rain:om.daily.precipitation_probability_max[i] };
-    });
-    const wMin = Math.min(...days.map(d => d.lo)), wMax = Math.max(...days.map(d => d.hi)), span = Math.max(1, wMax - wMin);
-    document.getElementById("dailyList").innerHTML = days.map(d => `<div class="day-row" onclick="this.classList.toggle('open')"><span class="day-name">${d.label}</span><span>${weatherSvg(d.type,20)}</span><span class="day-lo">${d.lo}°</span><div class="range-track"><div class="range-fill" style="left:${((d.lo-wMin)/span)*100}%;width:${Math.max(8,((d.hi-d.lo)/span)*100)}%;"></div></div><span class="day-hi">${d.hi}°</span><div class="day-ext"><div class="day-ext-meta">${d.short}${d.rain!=null?" · RAIN "+d.rain+"%":""}</div><div>${d.ext||d.short}</div></div></div>`).join("");
-  } catch (err) {
-    document.getElementById("syncTime").textContent = `Err: ${err?.message || "offline"}`;
-  } finally {
-    if (btn) btn.classList.remove("spinning");
-  }
-}
-
-function addEsriLayers(map) {
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution:"© Esri, HERE, Garmin, © OSM", maxZoom:16, zIndex:1 }).addTo(map);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom:16, zIndex:15, opacity:0.9 }).addTo(map);
-}
-
-function initStationsMap() {
-  stnMap = L.map("stationsMap", { zoomControl:false }).setView([-27.5, 134.5], 4);
-  addEsriLayers(stnMap);
-  document.getElementById("stnCountLabel").textContent = `${AU_STATIONS.length} STATIONS`;
-  AU_STATIONS.forEach(([n, la, lo]) => plotStationPin(n, la, lo));
-  setTimeout(() => stnMap.setView([state.lat, state.lon], 9, { animate:true }), 350);
-}
-
-function plotStationPin(name, lat, lon) {
-  const m = L.circleMarker([lat, lon], { radius:6, color:"#fafafa", fillColor:"#27272a", fillOpacity:0.95, weight:1.5 }).addTo(stnMap);
-  m.on("click", () => inspectStation(name, lat, lon, m));
-  stnMarkers.push(m); return m;
-}
-
-const zoomStationsAU = () => stnMap && stnMap.setView([-27.5, 134.5], 4, { animate:true });
-const zoomStationsLocal = () => stnMap && stnMap.setView([state.lat, state.lon], 9, { animate:true });
-
-async function scanMapCentre() {
-  if (!stnMap) return;
-  const c = stnMap.getCenter();
-  const pin = L.circleMarker([c.lat, c.lng], { radius:6, color:"#fafafa", fillColor:"#f97316", fillOpacity:1, weight:2 }).addTo(stnMap);
-  await inspectStation(`Area (${c.lat.toFixed(2)}, ${c.lng.toFixed(2)})`, c.lat, c.lng, pin);
-}
-
-async function inspectStation(label, lat, lon, marker) {
-  if (activeStnPin) activeStnPin.setStyle({ fillColor:"#27272a", color:"#fafafa", radius:6 });
-  activeStnPin = marker; marker.setStyle({ fillColor:"#f97316", color:"#fafafa", radius:8 });
-  document.getElementById("stnPanel").classList.add("open");
-  document.getElementById("stnTitle").textContent = label;
-  document.getElementById("stnMeta").textContent = "READING LIVE BOM STATION...";
-  ["stnTemp","stnFeels","stnWind","stnRain"].forEach(id => document.getElementById(id).textContent = "--");
-  selectedStation = { name:label, lat, lon };
-  try {
-    const b = await fetchBomAtCoords(lat, lon), obs = b.obs, km = Math.round(distKm(state.lat, state.lon, lat, lon));
-    selectedStation = { name: obs?.station?.name ? `${obs.station.name} (${b.place?.state||"AU"})` : (b.place?.name ? `${b.place.name}, ${b.place.state}` : label), lat, lon };
-    document.getElementById("stnTitle").textContent = obs?.station?.name || label;
-    document.getElementById("stnMeta").textContent = `BOM ID ${obs?.station?.bom_id||"--"} · ${km} KM AWAY`;
-    document.getElementById("stnTemp").textContent = obs?.temp!=null ? `${obs.temp.toFixed(1)}°` : "--";
-    document.getElementById("stnFeels").textContent = obs?.temp_feels_like!=null ? `${obs.temp_feels_like.toFixed(1)}°` : "--";
-    document.getElementById("stnWind").textContent = obs?.wind?.speed_kilometre!=null ? `${obs.wind.speed_kilometre} ${obs.wind.direction||""}` : "--";
-    document.getElementById("stnRain").textContent = obs?.rain_since_9am!=null ? `${obs.rain_since_9am} mm` : "--";
-  } catch {
-    try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,wind_speed_10m,precipitation&timezone=auto`);
-      const j = await r.json();
-      document.getElementById("stnMeta").textContent = `OPEN-METEO · ${Math.round(distKm(state.lat, state.lon, lat, lon))} KM`;
-      document.getElementById("stnTemp").textContent = `${j.current.temperature_2m.toFixed(1)}°`;
-      document.getElementById("stnFeels").textContent = `${j.current.apparent_temperature.toFixed(1)}°`;
-      document.getElementById("stnWind").textContent = `${Math.round(j.current.wind_speed_10m)} km/h`;
-      document.getElementById("stnRain").textContent = `${j.current.precipitation} mm`;
-    } catch { document.getElementById("stnMeta").textContent = "STATION OFFLINE"; }
-  }
-}
-
-function applySelectedStation() {
-  if (!selectedStation) return;
-  state.lat = selectedStation.lat; state.lon = selectedStation.lon; state.name = selectedStation.name; state.tideSpot = null;
-  saveState(); refreshAll(); switchTab("weather", document.getElementById("nav-weather"));
-}
-
-function renderCoastalPresets(activeName) {
-  document.getElementById("coastalPresets").innerHTML = COASTAL_SPOTS.map((s, i) => `<button class="spot-tab ${activeName===s.name?"active":""}" onclick="pickTidePreset(${i})">${s.name}</button>`).join("");
-}
-
-function pickTidePreset(i) { state.tideSpot = COASTAL_SPOTS[i]; saveState(); loadTides(); }
-
-async function loadTides(fallbackSpot = null) {
-  let spot = fallbackSpot || state.tideSpot || { name:state.name, lat:state.lat, lon:state.lon };
-  renderCoastalPresets(spot.name);
-  let marineJson = null;
-  try {
-    const r = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&hourly=sea_level_height_msl,wave_height,swell_wave_height,sea_surface_temperature&timezone=auto&forecast_days=3`);
-    if (r.ok) marineJson = await r.json();
-  } catch {}
-  const times = marineJson?.hourly?.time || [], heights = marineJson?.hourly?.sea_level_height_msl || [], valid = heights.filter(v => v !== null);
-  if (!valid.length && !fallbackSpot && !state.tideSpot) {
-    let nearest = null, bestD = Infinity;
-    for (const c of COASTAL_SPOTS) { const d = distKm(state.lat, state.lon, c.lat, c.lon); if (d < bestD) { bestD = d; nearest = c; } }
-    if (nearest && bestD <= 80) return loadTides(nearest);
-  }
-  const nowMs = Date.now();
-  if (times.length) {
-    let idxNow = times.findIndex(t => new Date(t).getTime() >= nowMs - 3600000);
-    if (idxNow < 0) idxNow = 0;
-    const wh = marineJson.hourly.wave_height?.[idxNow], sh = marineJson.hourly.swell_wave_height?.[idxNow], wt = marineJson.hourly.sea_surface_temperature?.[idxNow];
-    document.getElementById("swellVal").textContent = wh != null ? `${wh} m (Swell ${sh ?? "--"} m)` : "--";
-    document.getElementById("waterTempVal").textContent = wt != null ? `${wt.toFixed(1)} °C` : "--";
-  }
-  if (state.stormglassKey) {
-    const cacheKey = `sg_${spot.lat.toFixed(2)}_${spot.lon.toFixed(2)}`;
-    let cached = null;
-    try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch {}
-    if (cached && nowMs - cached.ts < 12 * 3600 * 1000) return renderStormglassTides(cached.data, spot);
-    try {
-      const start = new Date().toISOString(), end = new Date(nowMs + 48 * 3600 * 1000).toISOString();
-      const r = await fetch(`https://api.stormglass.io/v2/tide/extremes/point?lat=${spot.lat}&lng=${spot.lon}&start=${start}&end=${end}`, { headers:{ "Authorization":state.stormglassKey } });
-      if (r.ok) { const j = await r.json(); try { localStorage.setItem(cacheKey, JSON.stringify({ ts:nowMs, data:j })); } catch {} return renderStormglassTides(j, spot); }
-    } catch {}
-  }
-  if (!valid.length) {
-    document.getElementById("tideSourceTag").textContent = "INLAND";
-    document.getElementById("tideLocationNote").textContent = `${spot.name} · Select coast`;
-    document.getElementById("tideSvg").innerHTML = "";
-    document.getElementById("tideExtremesList").innerHTML = "<div class='rule-row'><span>Select a coastal station above</span><strong>--</strong></div>";
-    document.getElementById("statTideNext").textContent = "Inland";
-    document.getElementById("statTideSub").textContent = "Tap to select coast";
-    return;
-  }
-  document.getElementById("tideSourceTag").textContent = "OPEN-METEO";
-  document.getElementById("tideLocationNote").textContent = `${spot.name} · 36h Curve`;
-  let idxNow = times.findIndex(t => new Date(t).getTime() >= nowMs - 3600000);
-  if (idxNow < 0) idxNow = 0;
-  const extremes = [];
-  for (let i = 1; i < heights.length - 1; i++) {
-    const a = heights[i-1], b = heights[i], c = heights[i+1];
-    if (a == null || b == null || c == null) continue;
-    const isHigh = b > a && b >= c, isLow = b < a && b <= c;
-    if (isHigh || isLow) {
-      const denom = (a - 2*b + c), delta = denom !== 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / denom)) : 0;
-      const peakH = b - 0.25 * (a - c) * delta, tMs = new Date(times[i]).getTime() + delta * 3600000;
-      if (tMs >= nowMs - 1800000) extremes.push({ type:isHigh ? "high" : "low", time:tMs, height:peakH });
-    }
-  }
-  drawTideChart(times.slice(idxNow, idxNow + 36), heights.slice(idxNow, idxNow + 36), nowMs);
-  renderExtremes(extremes.slice(0, 8));
-}
-
-function renderStormglassTides(data, spot) {
-  const st = (data.meta?.station?.name || "STATION").toUpperCase();
-  document.getElementById("tideSourceTag").textContent = `SG · ${st}`;
-  document.getElementById("tideLocationNote").textContent = `${spot.name} · Harbour Station`;
-  const extremes = (data.data || []).map(e => ({ type:e.type, time:new Date(e.time).getTime(), height:e.height })).filter(e => e.time >= Date.now() - 1800000);
-  renderExtremes(extremes.slice(0, 8));
-  drawTideChart(extremes.slice(0, 8).map(e => new Date(e.time).toISOString()), extremes.slice(0, 8).map(e => e.height), Date.now());
-}
-
-function renderExtremes(extremes) {
-  if (extremes[0]) {
-    const nxt = extremes[0];
-    document.getElementById("statTideNext").textContent = `${nxt.type === "high" ? "High" : "Low"} ${fmtTime(nxt.time)}`;
-    document.getElementById("statTideSub").textContent = `${nxt.height >= 0 ? "+" : ""}${nxt.height.toFixed(2)} m`;
-  }
-  document.getElementById("tideExtremesList").innerHTML = extremes.map(e =>
-    `<div class="rule-row"><div><span class="tide-type ${e.type}">${e.type.toUpperCase()}</span><span>${new Date(e.time).toLocaleDateString("en-AU",{weekday:"short"})} ${fmtTime(e.time)}</span></div><strong>${e.height >= 0 ? "+" : ""}${e.height.toFixed(2)} m</strong></div>`
-  ).join("");
-}
-
-function drawTideChart(times, heights, nowMs) {
-  const svg = document.getElementById("tideSvg"), valid = heights.filter(h => h != null);
-  if (valid.length < 2) { svg.innerHTML = ""; return; }
-  const minH = Math.min(...valid) - 0.15, maxH = Math.max(...valid) + 0.15, W = 360, H = 148, pad = 12;
-  const coords = heights.map((h, i) => [pad + (i / (heights.length - 1)) * (W - pad * 2), H - pad - (((h ?? minH) - minH) / (maxH - minH || 1)) * (H - pad * 2)]);
-  const linePath = coords.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(" ");
-  const areaPath = `${linePath} L${coords[coords.length-1][0]},${H-pad} L${coords[0][0]},${H-pad} Z`;
-  const t0 = new Date(times[0]).getTime(), tEnd = new Date(times[times.length-1]).getTime();
-  const nowX = pad + Math.max(0, Math.min(1, (nowMs - t0) / (tEnd - t0 || 1))) * (W - pad * 2);
-  svg.innerHTML = `<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.25"/><stop offset="100%" stop-color="#f97316" stop-opacity="0.0"/></linearGradient></defs><line x1="${pad}" y1="${pad}" x2="${W-pad}" y2="${pad}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/><line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="2 3"/><line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/><path d="${areaPath}" fill="url(#tg)"/><path d="${linePath}" fill="none" stroke="#fafafa" stroke-width="2" stroke-linejoin="round"/><line x1="${nowX}" y1="${pad}" x2="${nowX}" y2="${H-pad}" stroke="#f97316" stroke-width="1.5"/><text x="${Math.min(W-38, nowX+4)}" y="${pad+12}" fill="#f97316" font-family="monospace" font-size="11" font-weight="bold">NOW</text>`;
-}
-
-function refreshAll() {
-  loadWeather();
-  loadTides();
-  if (document.getElementById("tab-radar").classList.contains("active")) loadRadarEmbed(8, state.lat, state.lon);
-  else radarLoadedKey = "";
-  if (document.getElementById("tab-lightning").classList.contains("active")) loadLightning(7, state.lat, state.lon);
-  else lightningLoadedKey = "";
-}
-
-refreshAll();
-</script>
-</body>
-</html>
+  </s
